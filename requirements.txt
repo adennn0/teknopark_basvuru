@@ -1,0 +1,5 @@
+beautifulsoup4
+playwright
+requests
+truststore; platform_system == "Windows"
+urllib3
