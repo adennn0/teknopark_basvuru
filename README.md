@@ -111,9 +111,6 @@ finally {
 
 Bu değerler yalnızca mevcut PowerShell oturumu için ayarlanır. Sağlayıcın OAuth2 gerektiriyorsa, gönderim kodunu bu yöntemle kullanmadan önce OAuth2 desteği eklenmelidir.
 
-## GitHub'a yüklemeden önce
-
-`firmalar.csv`, `mailler.csv`, PDF dosyaları, debug çıktıları ve `.env` Git tarafından yok sayılır. Yine de yüklemeden önce commit'e hangi dosyaların gireceğini kontrol et; kişisel CV, e-posta adresleri, parolalar veya kişisel şablonları paylaşma.
 
 ## Lisans
 
