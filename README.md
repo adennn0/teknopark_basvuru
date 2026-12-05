@@ -91,6 +91,8 @@ py mail_gonder.py --gonder
 
 Varsayılan günlük uygulama sınırı 25 e-postadır; gönderimler arasında 60–150 saniye beklenir. Bu ayarlar e-posta sağlayıcısının limitlerini veya teslimatı garanti etmez. Yalnızca başvuru göndermen için uygun adresleri kullan; istenmeyen toplu e-posta göndermemeye ve geri dönen adresleri tekrar denememeye dikkat et.
 
+SMTP oturumu 20 e-postadan sonra yenilenir. Bağlantı kesilirse başarısız olan satır `hata` olarak kaydedilir ve sonraki aday için bağlantı yeniden kurulur. Hatalı satırlar otomatik olarak tekrar gönderilmez; olası teslimatı kontrol etmeden `durum` alanını temizleme.
+
 Gmail için normal hesap şifresi yerine Google'ın izin verdiği kimlik doğrulama yöntemini kullan. Uygulama şifresi kullanılabiliyorsa hesapta 2 Adımlı Doğrulama gerekir. Hesap bilgilerini sohbete, koda veya GitHub'a koyma.
 
 PowerShell'de gönderen bilgilerini ayarlamak için:

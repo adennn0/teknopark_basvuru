@@ -14,6 +14,7 @@ from email.message import EmailMessage
 CV_DOSYASI = os.environ.get("CV_DOSYASI", "CV.pdf")
 GUNLUK_LIMIT = 25
 BEKLEME = (60, 150)
+SMTP_OTURUM_MESAJ_LIMITI = 20
 EVET = {"e", "evet", "x", "1", "yes", "y"}
 MAIL_GECERLI = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
 
@@ -53,9 +54,20 @@ def kaydet(satirlar, alanlar, ayirici):
         w.writerows(satirlar)
 
 
+def smtp_baglantisi_ac(adres, sifre):
+    baglanti = smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())
+    try:
+        baglanti.login(adres, sifre)
+    except (smtplib.SMTPException, OSError):
+        baglanti.close()
+        raise
+    return baglanti
+
+
 def main():
     gercek = "--gonder" in sys.argv
     sablonlar = {}
+    baglanti = None
     ayirici = csv_ayirici("mailler.csv")
     with open("mailler.csv", encoding="utf-8-sig") as f:
         okuyucu = csv.DictReader(f, delimiter=ayirici)
@@ -83,8 +95,8 @@ def main():
             sys.exit(f"{CV_DOSYASI} bulunamadı.")
         with open(CV_DOSYASI, "rb") as f:
             cv = f.read()
-        baglanti = smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())
-        baglanti.login(adres, sifre)
+        baglanti = smtp_baglantisi_ac(adres, sifre)
+    smtp_oturum_mesaj_sayisi = 0
 
     for r in adaylar[:kalan]:
         ad = (r.get("sablon") or "backend").strip().lower()
@@ -95,6 +107,17 @@ def main():
         if not gercek:
             print(f"\n--- {r['hedef_mail']} ({r['firma']}) ---\nKonu: {konu_s}\n\n{govde}\n")
             continue
+        if smtp_oturum_mesaj_sayisi >= SMTP_OTURUM_MESAJ_LIMITI:
+            baglanti.close()
+            baglanti = None
+            smtp_oturum_mesaj_sayisi = 0
+        if baglanti is None:
+            try:
+                baglanti = smtp_baglantisi_ac(adres, sifre)
+                smtp_oturum_mesaj_sayisi = 0
+            except (smtplib.SMTPException, OSError) as e:
+                print(f"SMTP bağlantısı yenilenemedi; kalan adaylar beklemede: {e}")
+                break
         msg = EmailMessage()
         msg["From"], msg["To"], msg["Subject"] = adres, r["hedef_mail"].strip(), konu_s
         msg.set_content(govde)
@@ -104,13 +127,19 @@ def main():
             baglanti.send_message(msg)
             r["durum"] = "gonderildi " + datetime.now().strftime("%Y-%m-%d %H:%M")
             print("Gönderildi:", r["firma"], r["hedef_mail"])
-        except Exception as e:
+        except (smtplib.SMTPException, OSError) as e:
             r["durum"] = "hata: " + str(e)[:60]
             print("HATA:", r["firma"], e)
+            if isinstance(e, smtplib.SMTPServerDisconnected) or (
+                    isinstance(e, smtplib.SMTPResponseException) and e.smtp_code == 421):
+                baglanti.close()
+                baglanti = None
+                smtp_oturum_mesaj_sayisi = 0
+        smtp_oturum_mesaj_sayisi += 1
         kaydet(satirlar, alanlar, ayirici)                                
         time.sleep(random.uniform(*BEKLEME))
 
-    if gercek:
+    if gercek and baglanti is not None:
         baglanti.quit()
     else:
         print("Bu bir denemeydi, hiçbir şey gönderilmedi. Göndermek için: python mail_gonder.py --gonder")
